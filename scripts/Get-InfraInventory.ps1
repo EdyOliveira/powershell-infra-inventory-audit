@@ -76,6 +76,7 @@ begin {
         Select-Object -Unique
     )
     if ($Formats.Count -eq 0) { $Formats = @("HTML") }
+
     # --- Funções Auxiliares ---
     function Remove-HtmlTags {
         param ([string]$Text)
