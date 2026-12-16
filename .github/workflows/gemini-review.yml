@@ -1,24 +1,4 @@
-name: Gemini Code Review
-
-on:
-  pull_request:
-    types: [opened, synchronize]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pull-requests: write
-
-jobs:
-  gemini-review:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Run Gemini CLI Review
+- name: Run Gemini CLI Review
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -33,3 +13,5 @@ jobs:
             1. Boas práticas e tratamento de erros no PowerShell.
             2. Possíveis dados sensíveis expostos (IPs reais, domínios internos, credenciais).
             3. Sugestões de melhoria na documentação.
+
+            Ao finalizar a análise, grave o relatório completo formatado em Markdown no arquivo apontado pela variável de ambiente GITHUB_STEP_SUMMARY (se ela existir), para exibição visual no resumo da execução.
