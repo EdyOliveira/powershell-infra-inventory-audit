@@ -22,9 +22,14 @@ jobs:
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GEMINI_MODEL: 'gemini-2.5-flash'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: 'gemini-2.5-flash'
           prompt: |
-            Revise os scripts PowerShell e arquivos Markdown deste repositório.
-            Verifique boas práticas, tratamento de erros e possíveis dados sensíveis expostos.
+            Revise os arquivos deste repositório (scripts PowerShell e documentação Markdown).
+            Aponte de forma objetiva:
+            1. Boas práticas e tratamento de erros no PowerShell.
+            2. Possíveis dados sensíveis expostos (IPs reais, domínios internos, credenciais).
+            3. Sugestões de melhoria na documentação.
