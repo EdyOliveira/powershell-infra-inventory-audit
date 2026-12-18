@@ -8,9 +8,17 @@ Solução nativa em PowerShell para inventário técnico e auditoria de seguran�
 
 > 🔗 **[Acesse a amostra interativa do relatório online](https://edyoliveira.github.io/powershell-infra-inventory-audit/samples/relatorio-exemplo.html)** *(disponível via GitHub Pages na branch `main`)*
 
-<img width="1433" height="495" alt="image" src="https://github.com/user-attachments/assets/fffe7f1a-70b3-4b35-99c1-4a7f15c1b829" />
+<img width="1422" height="775" alt="image" src="https://github.com/user-attachments/assets/9533cf4b-c06b-4d35-a5c7-bacaab3f4e14" />
 
-<img width="1404" height="870" alt="image" src="https://github.com/user-attachments/assets/b600dde1-992c-409f-a7f4-7c6a81afecdd" />
+
+<img width="1414" height="813" alt="image" src="https://github.com/user-attachments/assets/7fe4c858-b2ec-4112-9e99-236d761af5e8" />
+
+<img width="1398" height="914" alt="image" src="https://github.com/user-attachments/assets/0d6f5540-0be9-4729-979d-6ab82711ccbf" />
+
+<img width="1423" height="920" alt="image" src="https://github.com/user-attachments/assets/a3c74409-0d74-4330-b00d-5412d52e1049" />
+
+
+
 
 
 <!-- 
