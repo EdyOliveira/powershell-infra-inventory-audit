@@ -1,61 +1,74 @@
 # Infrastructure Inventory & Compliance Audit Dashboard (PowerShell)
 
-Solução nativa em PowerShell desenvolvida para descoberta, inventário técnico e auditoria de conformidade de segurança em estações de trabalho e servidores Windows (localmente ou em paralelo via WinRM), consolidando métricas críticas em um **Dashboard HTML interativo e autônomo**, além de bases estruturadas em **JSON** e **CSV**.
+Solução nativa em PowerShell para inventário técnico e auditoria de segurança em estações de trabalho e servidores Windows. O projeto realiza coletas locais ou remotas em paralelo (via WinRM) e transforma telemetria bruta em um **ecossistema visual de dashboards HTML** — composto por um painel executivo consolidado da frota (`Dashboard_Geral.html`) e relatórios individuais por máquina — além de exportar bases estruturadas em **JSON** e **CSV** prontas para integração com Power BI, Excel ou CMDBs.
 
 ---
 
-## Preview do Dashboard e Relatório
+## Preview do Dashboard e Relatórios
 
-> 🔗 **[Clique aqui para visualizar a amostra interativa do relatório HTML online](https://edyoliveira.github.io/powershell-infra-inventory-audit/samples/relatorio-exemplo.html)** *(requer GitHub Pages ativado na branch `main`)*
+> 🔗 **[Acesse a amostra interativa do relatório online](https://edyoliveira.github.io/powershell-infra-inventory-audit/samples/relatorio-exemplo.html)** *(disponível via GitHub Pages na branch `main`)*
 
-*(Opcional: após subir uma captura de tela em `samples/dashboard-preview.png`, descomente a linha abaixo)*
-<!-- ![Preview do Dashboard](samples/dashboard-preview.png) -->
+<img width="1433" height="495" alt="image" src="https://github.com/user-attachments/assets/fffe7f1a-70b3-4b35-99c1-4a7f15c1b829" />
 
----
+<img width="1404" height="870" alt="image" src="https://github.com/user-attachments/assets/b600dde1-992c-409f-a7f4-7c6a81afecdd" />
 
-## Problema Resolvido
 
-Em ambientes corporativos híbridos e distribuídos, depender apenas de levantamentos manuais ou ferramentas pesadas dificulta a visibilidade rápida sobre a postura de segurança e o ciclo de vida dos ativos. Esta solução resolve os seguintes desafios:
+<!-- 
+### Visão Consolidada da Frota (`Dashboard_Geral.html`)
+![Preview do Dashboard Geral](samples/dashboard-geral-preview.png)
 
-* **Dispositivos Desprotegidos (Hardening de Sistema):** Identificação imediata do status de criptografia **BitLocker**, presença e prontidão do chip **TPM** e integridade do **Secure Boot (UEFI)**.
-* **Exposição de Rede e Protocolos Legados:** Detecção de perfis desativados no **Windows Defender Firewall**, habilitação insegura do protocolo **SMBv1** (vetor crítico de movimentação lateral/ransomware) e **certificados digitais** vencidos ou próximos da expiração.
-* **Segurança de Borda Inoperante:** Identificação de estações ou servidores com **Antivírus / EDR** desativado ou com assinaturas desatualizadas.
-* **Uptime Excessivo sem Reinicialização:** Mapeamento automático de hosts acima do limite de dias definido (`-MaxUptimeDays`), sinalizando pendência de reinicialização para aplicação de patches.
-* **Privilégios Excessivos:** Auditoria direta dos membros do grupo local de **Administradores** via SID universal (`S-1-5-32-544`).
-* **Inventário Físico e Periféricos:** Levantamento preciso de hardware (soma de módulos físicos de RAM, saúde e barramento NVMe/SSD/HDD) e leitura de **monitores conectados (EDID)** para planejamento de upgrade.
+### Diagnóstico Detalhado por Ativo (`HOST_TIMESTAMP.html`)
+![Preview do Relatório Individual](samples/relatorio-individual-preview.png)
+-->
 
 ---
 
-## Recursos do Dashboard HTML
+## Por que este projeto existe?
 
-A exportação HTML gera tanto relatórios individuais detalhados por máquina quanto um painel executivo consolidado (**`Dashboard_Geral.html`**):
+Em ambientes corporativos distribuídos, levantar o estado real de conformidade dos endpoints sem depender de agentes pesados ou ferramentas complexas costuma ser um processo lento e fragmentado. Este script resolve esse gargalo oferecendo visibilidade imediata sobre riscos operacionais e ciclo de vida dos ativos:
 
-* **KPI Cards Clicáveis:** Indicadores no topo com atalhos de navegação direta para as seções de Antivírus/EDR, BitLocker, Hardening de Rede/Certificados, Tempo de Atividade (Uptime), Administradores Locais e Falhas de Coleta.
-* **Semáforo Visual (Badges):** Classificação automática por criticidade em **Verde** (Conforme/OK), **Amarelo** (Alerta/Atenção) e **Vermelho** (Crítico/Ação Imediata).
-* **Busca e Filtro Offline Instantâneo:** Barra de pesquisa embutida em JavaScript nativo puro, sem dependência de bibliotecas externas ou internet, operando perfeitamente em redes isoladas (*Air-Gapped*).
-* **Multi-Formato (`HTML`, `JSON`, `CSV`):** Além dos dashboards visuais, gera arquivos JSON estruturados e planilhas CSV prontas para ingestão em Power BI, SIEM ou CMDB.
-
----
-
-## Escopo Detalhado da Coleta
-
-* **Hardware & Sistema:** Hostname, usuário logado, fabricante, modelo, número de série (BIOS), processador, memória RAM total com detalhamento por pente (`Win32_PhysicalMemory`), versão/build do Windows e tempo de atividade contínua (Uptime).
-* **Armazenamento Físico:** Modelo, tipo de mídia (`SSD`/`HDD`), barramento (`NVMe`/`SATA`), capacidade em GB e status de saúde (`Healthy`).
-* **Periféricos (Monitores EDID):** Decodificação via `WmiMonitorID` de fabricante, modelo, número de série e ano de fabricação.
-* **Hardening de Sistema & Rede:**
-  * Status do **BitLocker** no volume do sistema, módulo **TPM** e **Secure Boot (UEFI)**;
-  * Estado dos perfis do **Windows Defender Firewall** (Domínio, Privado, Público);
-  * Auditoria de **SMBv1** (`Get-SmbServerConfiguration` / Registro);
-  * Varredura de **Certificados Digitais** (`Cert:\LocalMachine\My`) vencidos ou expirando dentro da janela configurada (`-CertWarningDays`).
-* **Segurança & Governança:**
-  * Status de **Antivírus / EDR** via `root\SecurityCenter2` com fallback automático para `Get-MpComputerStatus` (Windows Server);
-  * Membros do grupo local de Administradores via SID `S-1-5-32-544` (independente do idioma do SO);
-  * Histórico das últimas 10 atualizações instaladas (**HotFixes**).
-* **Rede & Softwares:** Interfaces ativas (IPv4, MAC Address, Gateway, DNS) e catálogo completo de softwares instalados (Registro x64 e x86).
+- **Hardening de Sistema:** Verifica se o **BitLocker** está protegendo o volume do sistema, se o módulo **TPM** está presente e pronto e se o **Secure Boot (UEFI)** encontra-se ativo.
+- **Exposição de Rede e Protocolos Legados:** Identifica perfis desativados no **Windows Defender Firewall**, detecta o uso inseguro de **SMBv1** (vetor crítico para ransomware e movimentação lateral) e alerta sobre **certificados digitais** vencidos ou próximos da expiração.
+- **Proteção de Endpoint:** Audita o status em tempo real e a atualização de assinaturas do **Antivírus / EDR** instalado.
+- **Ciclo de Patching e Disponibilidade:** Sinaliza máquinas que ultrapassaram o limite de dias sem reinicialização (`-MaxUptimeDays`), indicando pendências de aplicação de atualizações.
+- **Governança de Acessos:** Lista todos os membros do grupo local de **Administradores** via SID universal (`S-1-5-32-544`), funcionando independentemente do idioma do Windows.
+- **Inventário Físico e Periféricos:** Mapeia especificações reais de hardware (soma por pente de memória RAM, tipo e saúde de discos NVMe/SSD/HDD) e decodifica dados **EDID de monitores** conectados para apoiar planos de renovação de parque.
 
 ---
 
-## Estrutura do Projeto
+## Experiência Visual nos Dashboards HTML
+
+Ao executar a coleta em modo HTML, a ferramenta entrega duas camadas de visualização autônomas (sem dependências externas ou necessidade de internet):
+
+1. **Dashboard Consolidado (`Dashboard_Geral.html`):** Reúne a visão executiva de todos os hosts auditados em uma única tela, destacando totais de ativos coletados, pendências de BitLocker, alertas de rede/certificados, máquinas com uptime crítico e eventuais falhas de comunicação WinRM.
+2. **Relatórios Individuais por Ativo (`HOST_TIMESTAMP.html`):** Acessíveis diretamente pela tabela do painel geral, detalham cada componente técnico da máquina com botão de retorno rápido ao dashboard principal.
+
+**Recursos interativos embutidos:**
+- **Cards KPI Clicáveis:** Cartões no topo da página com rolagem suave direta para a seção correspondente do relatório.
+- **Semáforo de Criticidade:** Classificação visual automática por badges em **Verde** (Conforme), **Amarelo** (Atenção) e **Vermelho** (Crítico).
+- **Filtro Instantâneo Offline:** Barra de busca em JavaScript puro para filtrar hosts na visão da frota ou pesquisar centenas de softwares instalados por nome, versão ou fabricante, mesmo em redes isoladas (*Air-Gapped*).
+
+---
+
+## Escopo Técnico da Coleta
+
+- **Hardware & Sistema:** Hostname, usuário logado, fabricante, modelo, número de série (BIOS), processador, capacidade e frequência de cada pente de RAM (`Win32_PhysicalMemory`), versão/build do SO e tempo de atividade contínua (Uptime).
+- **Armazenamento Físico:** Modelo, tipo de mídia (`SSD`/`HDD`), barramento (`NVMe`/`SATA`), capacidade em GB e status de saúde (`Healthy`), com fallback automático para `Win32_DiskDrive`.
+- **Periféricos (Monitores EDID):** Fabricante, modelo, número de série e ano de fabricação via `WmiMonitorID`.
+- **Hardening de Sistema & Rede:**
+  - Status do **BitLocker**, **TPM** e **Secure Boot (UEFI)**;
+  - Perfis do **Windows Defender Firewall** (Domínio, Privado e Público);
+  - Auditoria do protocolo legado **SMBv1** (`Get-SmbServerConfiguration` / Registro);
+  - Varredura de **Certificados Digitais** (`Cert:\LocalMachine\My`) vencidos ou expirando dentro da janela configurada (`-CertWarningDays`).
+- **Segurança & Atualizações:**
+  - Status de **Antivírus / EDR** via `root\SecurityCenter2` com fallback nativo para `Get-MpComputerStatus` em servidores;
+  - Membros do grupo local de Administradores (`S-1-5-32-544`);
+  - Histórico das últimas 10 atualizações instaladas (**HotFixes**).
+- **Rede & Softwares:** Interfaces ativas (IPv4, MAC Address, Gateway e DNS) e inventário completo de aplicações instaladas (Registro x64 e x86).
+
+---
+
+## Estrutura do Repositório
 
 ```text
 powershell-infra-inventory-audit/
@@ -64,43 +77,7 @@ powershell-infra-inventory-audit/
 ├── docs/
 │   └── implantacao-gpo.md       # Guia de implantação em escala via AD / GPO e NTFS Drop-Box
 ├── samples/
-│   └── relatorio-exemplo.html   # Amostra sanitizada da saída visual gerada pela ferramenta
+│   └── relatorio-exemplo.html   # Amostra sanitizada do relatório HTML gerado pela ferramenta
 ├── scripts/
-│   └── Get-InfraInventory.ps1   # Script principal de coleta paralela e geração de relatórios
+│   └── Get-InfraInventory.ps1   # Script principal de coleta paralela e geração dos dashboards
 └── README.md                    # Documentação técnica do projeto
-```
-
----
-
-## Guia de Execução
-
-### 1. Execução Local (Modo Diagnóstico)
-
-Abra o PowerShell como **Administrador** e execute o comando abaixo. O relatório individual e o `Dashboard_Geral.html` serão salvos no diretório padrão (`C:\Temp\InventarioTI`):
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\Get-InfraInventory.ps1
-```
-
-### 2. Coleta Remota Paralela via WinRM (Múltiplos Hosts)
-
-Para auditar diversas estações ou servidores simultaneamente, informe a lista de alvos, o limite de sessões paralelas e os formatos de saída desejados:
-
-```powershell
-.\scripts\Get-InfraInventory.ps1 `
-    -ComputerName "WKS-CORP-001", "WKS-CORP-002", "SRV-APP-01" `
-    -ExportFormat HTML, JSON, CSV `
-    -ThrottleLimit 20 `
-    -MaxUptimeDays 30 `
-    -CertWarningDays 30 `
-    -OutputPath "C:\Temp\InventarioTI"
-```
-
-### 3. Execução Centralizada em Rede (GPO / Compartilhamento)
-
-Para coleta distribuída gravando diretamente em um compartilhamento administrativo centralizado (consulte `docs/implantacao-gpo.md` para permissões NTFS recomendadas):
-
-```powershell
-.\scripts\Get-InfraInventory.ps1 -OutputPath "\\SRV-FILES01\InventarioHTML$" -MaxUptimeDays 30
-```
