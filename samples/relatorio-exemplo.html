@@ -1,120 +1,440 @@
+<#
+.SYNOPSIS
+    Gera os arquivos HTML sanitizados da versão 3.0 (relatorio-exemplo.html e Dashboard_Geral.html)
+    para publicação segura na pasta samples/ do repositório GitHub.
+#>
+
+[CmdletBinding()]
+param (
+    [string]$SamplesOutputDir = "C:\Temp\InventarioTI\samples_v3"
+)
+
+if (-not (Test-Path -Path $SamplesOutputDir)) {
+    New-Item -ItemType Directory -Path $SamplesOutputDir -Force | Out-Null
+}
+
+$SampleDate = "18/12/2026 14:30:00"
+
+$SharedCss = @"
+<style>
+    :root {
+        --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+        --primary: #0f172a; --accent: #2563eb; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 24px; }
+    .container { max-width: 1360px; margin: 0 auto; }
+    .header { background: var(--primary); color: #fff; padding: 20px 24px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .header h1 { margin: 0 0 6px 0; font-size: 22px; }
+    .header p { margin: 0; font-size: 13px; color: #cbd5e1; }
+    .back-link { color: #93c5fd; text-decoration: none; font-size: 13px; font-weight: 600; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; }
+    .back-link:hover { background: #1e293b; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { display: block; text-decoration: none; color: inherit; background: var(--card); padding: 16px 20px; border-radius: 10px; border-left: 5px solid var(--muted); box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1); cursor: pointer; }
+    .kpi-card .kpi-header { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-card .kpi-title { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .kpi-card .kpi-arrow { font-size: 12px; color: var(--accent); font-weight: 700; opacity: 0.75; }
+    a.kpi-card:hover .kpi-arrow { opacity: 1; }
+    .kpi-card .kpi-value { font-size: 17px; font-weight: 700; margin-top: 6px; color: var(--primary); }
+    .kpi-ok { border-left-color: #16a34a; }
+    .kpi-warn { border-left-color: #d97706; }
+    .kpi-crit { border-left-color: #dc2626; }
+    .section { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow-x: auto; scroll-margin-top: 20px; }
+    .section:target { outline: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12); }
+    .section h2 { margin: 0 0 14px 0; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .sub-title { font-size: 14px; color: #334155; margin: 18px 0 8px 0; font-weight: 600; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th, .data-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .data-table th { background-color: #f8fafc; font-weight: 600; color: var(--primary); }
+    .data-table tr:hover { background-color: #f8fafc; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-crit { background: #fee2e2; color: #991b1b; }
+    .badge-neutral { background: #e2e8f0; color: #334155; }
+    .btn-report { display: inline-block; padding: 4px 10px; background: var(--accent); color: #fff; text-decoration: none; border-radius: 5px; font-size: 12px; font-weight: 600; }
+    .btn-report:hover { background: #1d4ed8; }
+    .search-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .search-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; width: 340px; max-width: 100%; outline: none; font-size: 13px; }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+    .counter-text { font-size: 12px; color: var(--muted); }
+    .empty-msg { font-size: 13px; color: var(--muted); margin: 4px 0; }
+    .footer { font-size: 12px; color: var(--muted); margin-top: 28px; text-align: right; }
+</style>
+"@
+
+# ==============================================================================
+# 1. RELATÓRIO INDIVIDUAL SANITIZADO (samples/relatorio-exemplo.html)
+# ==============================================================================
+$SampleIndividualHtml = @"
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Inventário Técnico - WKS-CORP-001</title>
-    <style>
-    body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f6f9; color: #1f2937; margin: 24px; }
-    .header { background: #0f172a; color: #ffffff; padding: 20px 24px; border-radius: 8px; margin-bottom: 20px; }
-    .header h1 { margin: 0 0 6px 0; font-size: 22px; }
-    .header p { margin: 0; font-size: 13px; color: #cbd5e1; }
-    h2 { color: #0f172a; border-left: 4px solid #2563eb; padding-left: 10px; font-size: 16px; margin-top: 26px; }
-    table { width: 100%; border-collapse: collapse; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
-    th { background-color: #1e293b; color: #ffffff; text-align: left; padding: 10px 12px; font-size: 13px; }
-    td { padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
-    tr:nth-child(even) { background-color: #f8fafc; }
-    .footer { font-size: 12px; color: #64748b; margin-top: 24px; text-align: right; }
-</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventário e Auditoria - WKS-FIN-042</title>
+    $SharedCss
 </head>
 <body>
-    <div class="header">
-        <h1>Relatório de Inventário e Auditoria — WKS-CORP-001</h1>
-        <p>Coletado em: 10/12/2026 19:38:51 | Total de Softwares Identificados: 22</p>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>Dashboard de Inventário e Conformidade — WKS-FIN-042</h1>
+                <p>Coletado em: $SampleDate | SO: Microsoft Windows 11 Enterprise | Softwares: 12</p>
+            </div>
+            <a href="Dashboard_Geral.html" class="back-link">&larr; Voltar ao Dashboard Geral</a>
+        </div>
+
+        <div class="kpi-grid">
+            <a href="#sec-av" class="kpi-card kpi-ok" title="Ir para Proteção Antivírus / EDR">
+                <div class="kpi-header"><span class="kpi-title">Antivírus / EDR</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">Microsoft Defender</div>
+            </a>
+            <a href="#sec-hardening" class="kpi-card kpi-ok" title="Ir para Hardening de Sistema (BitLocker, TPM, Secure Boot)">
+                <div class="kpi-header"><span class="kpi-title">BitLocker (Sistema)</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">Protegido (100%)</div>
+            </a>
+            <a href="#sec-net-hardening" class="kpi-card kpi-warn" title="Ir para Hardening Avançado de Rede">
+                <div class="kpi-header"><span class="kpi-title">Hardening Rede / Certs</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">1 alerta(s)</div>
+            </a>
+            <a href="#sec-sys" class="kpi-card kpi-ok" title="Ir para Sistema Operacional e Hardware">
+                <div class="kpi-header"><span class="kpi-title">Tempo de Atividade</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">12.4 dias</div>
+            </a>
+            <a href="#sec-admins" class="kpi-card kpi-ok" title="Ir para Administradores Locais">
+                <div class="kpi-header"><span class="kpi-title">Administradores Locais</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">2 conta(s)</div>
+            </a>
+        </div>
+
+        <div id="sec-sys" class="section">
+            <h2>1. Sistema Operacional e Hardware</h2>
+            <table class="data-table">
+                <thead><tr><th>Hostname</th><th>UsuarioLogado</th><th>Fabricante</th><th>Modelo</th><th>SerialBIOS</th><th>Processador</th><th>MemoriaTotal</th><th>SistemaOp</th><th>TempoAtividade</th></tr></thead>
+                <tbody><tr>
+                    <td>WKS-FIN-042</td>
+                    <td>CONTOSO\ana.silva</td>
+                    <td>Dell Inc.</td>
+                    <td>Latitude 5440</td>
+                    <td>SN-987654321</td>
+                    <td>13th Gen Intel(R) Core(TM) i7-1365U</td>
+                    <td>32 GB [16 GB (4800 MHz) + 16 GB (4800 MHz)]</td>
+                    <td>Microsoft Windows 11 Enterprise (64 bits - Build 22631)</td>
+                    <td><span class='badge badge-ok'>12.4 dias (OK)</span></td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <div id="sec-disk" class="section">
+            <h2>2. Armazenamento Físico</h2>
+            <table class="data-table">
+                <thead><tr><th>Modelo</th><th>TipoMidia</th><th>Barramento</th><th>CapacidadeGB</th><th>Saude</th></tr></thead>
+                <tbody><tr>
+                    <td>NVMe Micron 2450 512GB</td>
+                    <td>SSD</td>
+                    <td>NVMe</td>
+                    <td>476.94</td>
+                    <td><span class='badge badge-ok'>Healthy</span></td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <div id="sec-mon" class="section">
+            <h2>3. Monitores Conectados (EDID)</h2>
+            <table class="data-table">
+                <thead><tr><th>Fabricante</th><th>Modelo</th><th>NumeroSerie</th><th>AnoFabricacao</th></tr></thead>
+                <tbody>
+                    <tr><td>DEL</td><td>DELL P2422H</td><td>CN09X8Y7Z65432</td><td>2024</td></tr>
+                    <tr><td>LGD</td><td>Integrated Display</td><td>N/D</td><td>2023</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-net" class="section">
+            <h2>4. Interfaces de Rede Ativas</h2>
+            <table class="data-table">
+                <thead><tr><th>Adaptador</th><th>EnderecoIP</th><th>MACAddress</th><th>Gateway</th><th>ServidoresDNS</th></tr></thead>
+                <tbody><tr>
+                    <td>Intel(R) Wi-Fi 6E AX211 160MHz</td>
+                    <td>192.0.2.42</td>
+                    <td>02:00:5E:10:20:42</td>
+                    <td>192.0.2.1</td>
+                    <td>192.0.2.10, 192.0.2.11</td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <div id="sec-av" class="section">
+            <h2>5. Proteção Antivírus / EDR</h2>
+            <table class="data-table">
+                <thead><tr><th>Solucao</th><th>EstadoHex</th><th>ProtecaoRT</th><th>Assinaturas</th></tr></thead>
+                <tbody><tr>
+                    <td>Microsoft Defender Antivirus</td>
+                    <td>0x061000</td>
+                    <td><span class='badge badge-ok'>Ativo</span></td>
+                    <td><span class='badge badge-ok'>Atualizado</span></td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <div id="sec-hardening" class="section">
+            <h2>6. Hardening de Sistema (BitLocker, TPM e Secure Boot)</h2>
+            <table class="data-table">
+                <thead><tr><th>Controle</th><th>Status</th><th>Detalhes</th></tr></thead>
+                <tbody>
+                    <tr><td>Criptografia BitLocker</td><td><span class='badge badge-ok'>Ativo</span></td><td>Volume C: | Criptografado: 100% | Método: XtsAes256</td></tr>
+                    <tr><td>Módulo TPM</td><td><span class='badge badge-ok'>Pronto</span></td><td>TPM Presente e Habilitado (ManufacturerId: INTC)</td></tr>
+                    <tr><td>Secure Boot (UEFI)</td><td><span class='badge badge-ok'>Habilitado</span></td><td>Inicialização Segura UEFI ativa</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-net-hardening" class="section">
+            <h2>7. Hardening Avançado de Rede (Firewall, SMBv1 e Certificados)</h2>
+            <div class="sub-title">Perfis do Windows Defender Firewall</div>
+            <table class="data-table">
+                <thead><tr><th>Perfil</th><th>Estado</th><th>EntradaPadrao</th><th>SaidaPadrao</th></tr></thead>
+                <tbody>
+                    <tr><td>Domain</td><td><span class='badge badge-ok'>Ativo</span></td><td>Block</td><td>Allow</td></tr>
+                    <tr><td>Private</td><td><span class='badge badge-ok'>Ativo</span></td><td>Block</td><td>Allow</td></tr>
+                    <tr><td>Public</td><td><span class='badge badge-ok'>Ativo</span></td><td>Block</td><td>Allow</td></tr>
+                </tbody>
+            </table>
+            <div class="sub-title">Auditoria de Protocolo Legado (SMBv1)</div>
+            <table class="data-table">
+                <thead><tr><th>Protocolo</th><th>Status</th><th>Detalhes</th></tr></thead>
+                <tbody>
+                    <tr><td>SMBv1 (CIFS Legado)</td><td><span class='badge badge-ok'>Desativado (Seguro)</span></td><td>Protocolo SMBv1 desabilitado (Conforme)</td></tr>
+                </tbody>
+            </table>
+            <div class="sub-title">Certificados Digitais (Vencidos ou Expirando em &le; 30 dias)</div>
+            <table class="data-table">
+                <thead><tr><th>Assunto</th><th>Emissor</th><th>ExpiraEm</th><th>Thumbprint</th><th>Situacao</th></tr></thead>
+                <tbody>
+                    <tr><td>CN=WKS-FIN-042.contoso.local</td><td>CN=Contoso-Enterprise-CA</td><td>05/01/2027</td><td>A1B2C3D4E5F6...</td><td><span class='badge badge-warn'>Vence em 18 d</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-admins" class="section">
+            <h2>8. Administradores Locais (SID S-1-5-32-544)</h2>
+            <table class="data-table">
+                <thead><tr><th>Conta</th><th>TipoObjeto</th><th>Origem</th></tr></thead>
+                <tbody>
+                    <tr><td>WKS-FIN-042\Administrator</td><td>User</td><td>Local</td></tr>
+                    <tr><td>CONTOSO\Workstation-Admins</td><td>Group</td><td>ActiveDirectory</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-updates" class="section">
+            <h2>9. Últimas Atualizações do Windows (HotFixes)</h2>
+            <table class="data-table">
+                <thead><tr><th>HotFixID</th><th>Descricao</th><th>InstaladoEm</th></tr></thead>
+                <tbody>
+                    <tr><td>KB5048685</td><td>Security Update</td><td>11/12/2026</td></tr>
+                    <tr><td>KB5046633</td><td>Security Update</td><td>14/11/2026</td></tr>
+                    <tr><td>KB5044285</td><td>Update</td><td>10/10/2026</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-software" class="section">
+            <h2>10. Softwares Instalados</h2>
+            <div class="search-bar">
+                <input type="text" id="softSearch" class="search-input" onkeyup="filterSoftware()" placeholder="Filtrar por nome, versão ou fabricante...">
+                <span id="softCount" class="counter-text">Exibindo 12 de 12 aplicativos</span>
+            </div>
+            <table class="data-table" id="softwareTable">
+                <thead><tr><th>Aplicativo</th><th>Versao</th><th>Fabricante</th></tr></thead>
+                <tbody>
+                    <tr><td>7-Zip 24.08 (x64)</td><td>24.08</td><td>Igor Pavlov</td></tr>
+                    <tr><td>Adobe Acrobat Reader (64-bit)</td><td>24.004.20272</td><td>Adobe</td></tr>
+                    <tr><td>Cisco Secure Client</td><td>5.1.6.103</td><td>Cisco Systems, Inc.</td></tr>
+                    <tr><td>Git</td><td>2.47.1</td><td>The Git Development Community</td></tr>
+                    <tr><td>Google Chrome</td><td>131.0.6778.140</td><td>Google LLC</td></tr>
+                    <tr><td>Microsoft 365 Apps for enterprise - pt-br</td><td>16.0.18227.20152</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>Microsoft Edge</td><td>131.0.2903.99</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>Microsoft Intune Management Extension</td><td>1.84.204.0</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>Microsoft Teams</td><td>24335.208.3315.1951</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>Microsoft Visual Studio Code (User)</td><td>1.96.1</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>PowerShell 7-x64</td><td>7.4.6.0</td><td>Microsoft Corporation</td></tr>
+                    <tr><td>Windows Subsystem for Linux</td><td>2.3.26.0</td><td>Microsoft Corporation</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">Gerado automaticamente via Get-InfraInventory.ps1 (v3.0 — Amostra Sanitizada) | Saída: C:\Temp\InventarioTI</div>
     </div>
-
-    <h2>1. Sistema Operacional e Hardware</h2>
-    <table>
-<tr><td>Hostname:</td><td>WKS-CORP-001</td></tr>
-<tr><td>Fabricante:</td><td>LENOVO</td></tr>
-<tr><td>Modelo:</td><td>21E4S4NV00</td></tr>
-<tr><td>SerialBIOS:</td><td>SN-LAB-000123</td></tr>
-<tr><td>SistemaOperacional:</td><td>Microsoft Windows 11 Pro (Build 26200)</td></tr>
-<tr><td>Arquitetura:</td><td>64 bits</td></tr>
-<tr><td>Processador:</td><td>12th Gen Intel(R) Core(TM) i7-1255U</td></tr>
-<tr><td>NucleosLogicos:</td><td>12</td></tr>
-<tr><td>MemoriaRAMTotal:</td><td>16 GB</td></tr>
-<tr><td>ModulosRAM:</td><td>8 GB (3200 MHz) + 8 GB (3200 MHz)</td></tr>
-<tr><td>UsuarioLogado:</td><td>WKS-CORP-001\suporte.ti</td></tr>
-<tr><td>UltimoBoot:</td><td>10/12/2026 12:57</td></tr>
-</table>
-
-    <h2>2. Armazenamento Físico (NVMe / SSD / HDD)</h2>
-    <table>
-<colgroup><col/><col/><col/><col/><col/></colgroup>
-<tr><th>Modelo</th><th>TipoMidia</th><th>Barramento</th><th>CapacidadeGB</th><th>Saude</th></tr>
-<tr><td>SKHynix_HFS256GEJ4X113N</td><td>SSD</td><td>NVMe</td><td>238,47</td><td>Healthy</td></tr>
-</table>
-
-    <h2>3. Monitores Conectados (EDID)</h2>
-    <table>
-<colgroup><col/><col/><col/><col/></colgroup>
-<tr><th>Fabricante</th><th>Modelo</th><th>NumeroSerie</th><th>AnoFabricacao</th></tr>
-<tr><td>LEN</td><td>N/D</td><td>0</td><td>2019</td></tr>
-<tr><td>LEN</td><td>LEN S24e-03</td><td>000000000</td><td>2023</td></tr>
-</table>
-
-    <h2>4. Configuração de Rede</h2>
-    <table>
-<colgroup><col/><col/><col/><col/><col/></colgroup>
-<tr><th>Adaptador</th><th>EnderecoIP</th><th>MACAddress</th><th>Gateway</th><th>ServidoresDNS</th></tr>
-<tr><td>Realtek RTL8852BE WiFi 6 802.11ax PCIe Adapter</td><td>10.0.10.25</td><td>02:00:5E:10:00:25</td><td>10.0.10.1</td><td>10.0.10.10, 1.1.1.1</td></tr>
-</table>
-
-    <h2>5. Segurança — Antivírus / EDR</h2>
-    <table>
-<colgroup><col/><col/><col/></colgroup>
-<tr><th>Solucao</th><th>ProtecaoRT</th><th>Assinaturas</th></tr>
-<tr><td>Bitdefender Endpoint Security Tools Anti-malware</td><td>Ativo</td><td>Atualizado</td></tr>
-<tr><td>Windows Defender</td><td>Inativo/Verificar</td><td>Atualizado</td></tr>
-</table>
-
-    <h2>6. Segurança — Administradores Locais (SID S-1-5-32-544)</h2>
-    <table>
-<colgroup><col/><col/><col/></colgroup>
-<tr><th>Conta</th><th>TipoObjeto</th><th>Origem</th></tr>
-<tr><td>WKS-CORP-001\Administrador</td><td>Usu&#225;rio</td><td>Local</td></tr>
-<tr><td>WKS-CORP-001\suporte.ti</td><td>Usu&#225;rio</td><td>Local</td></tr>
-</table>
-
-    <h2>7. Últimas Atualizações do Windows</h2>
-    <table>
-<colgroup><col/><col/><col/></colgroup>
-<tr><th>KB</th><th>Descricao</th><th>InstaladoEm</th></tr>
-<tr><td>KB5127648</td><td>Security Update</td><td>10/11/2026</td></tr>
-<tr><td>KB5054156</td><td>Update</td><td>10/11/2026</td></tr>
-<tr><td>KB5127690</td><td>Update</td><td>10/11/2026</td></tr>
-<tr><td>KB5127647</td><td>Security Update</td><td>09/11/2026</td></tr>
-<tr><td>KB5095189</td><td>Update</td><td>02/07/2026</td></tr>
-</table>
-
-    <h2>8. Softwares Instalados</h2>
-    <table>
-<colgroup><col/><col/><col/></colgroup>
-<tr><th>Aplicativo</th><th>Versao</th><th>Fabricante</th></tr>
-<tr><td>AnyDesk</td><td>ad 9.0.17</td><td>AnyDesk Software GmbH</td></tr>
-<tr><td>Bitdefender Endpoint Security Tools</td><td>8.26.12.687</td><td>Bitdefender</td></tr>
-<tr><td>Copilot</td><td>157.0.4341.60</td><td>Microsoft Corporation</td></tr>
-<tr><td>Easy2W vers&#227;o 1.0.21</td><td>1.0.21</td><td>Easy2W</td></tr>
-<tr><td>Fotos</td><td>26.213.1101.0009</td><td>Microsoft Corporation</td></tr>
-<tr><td>Google Chrome</td><td>158.0.8127.108</td><td>Google LLC</td></tr>
-<tr><td>Google Drive</td><td>134.0.1.0</td><td>Google LLC</td></tr>
-<tr><td>Java 8 Update 441 (64-bit)</td><td>8.0.4410.7</td><td>Oracle Corporation</td></tr>
-<tr><td>Lightshot-5.5.0.7</td><td>5.5.0.7</td><td>Skillbrains</td></tr>
-<tr><td>Microsoft 365 Apps para Pequenos e M&#233;dios neg&#243;cios - pt-br</td><td>16.0.20625.20174</td><td>Microsoft Corporation</td></tr>
-<tr><td>Microsoft Edge</td><td>157.0.4341.60</td><td>Microsoft Corporation</td></tr>
-<tr><td>Microsoft OneDrive</td><td>26.213.1101.0009</td><td>Microsoft Corporation</td></tr>
-<tr><td>Microsoft Teams Meeting Add-in for Microsoft Office</td><td>1.26.31901</td><td>Microsoft</td></tr>
-<tr><td>Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719</td><td>14.50.35719.0</td><td>Microsoft Corporation</td></tr>
-<tr><td>Microsoft Visual C++ v14 Redistributable (x86) - 14.50.35719</td><td>14.50.35719.0</td><td>Microsoft Corporation</td></tr>
-<tr><td>Microsoft Windows Application Compatibility Fix Database</td><td></td><td></td></tr>
-<tr><td>Netbird</td><td>0.59.5.18384221620</td><td>Netbird</td></tr>
-<tr><td>OCS Inventory NG Agent 2.10.1.0</td><td>2.10.1.0</td><td>OCS Inventory NG Team</td></tr>
-<tr><td>Provedor de credenciais do Google para Windows</td><td>150.0.7871.100</td><td>Google LLC</td></tr>
-<tr><td>Remotely</td><td>2023.09.11.1010</td><td>Immense Networks</td></tr>
-<tr><td>SiltWms Connector 1.4.3</td><td>1.4.3</td><td>Senior Sistemas S/A</td></tr>
-<tr><td>WinRAR 6.10 (64-bit)</td><td>6.10.0</td><td>win.rar GmbH</td></tr>
-</table>
-
-    <div class="footer">Gerado automaticamente via Get-InfraInventory.ps1</div>
+    <script>
+        function filterSoftware() {
+            const input = document.getElementById('softSearch');
+            const filter = input.value.toLowerCase();
+            const table = document.getElementById('softwareTable');
+            if (!table) return;
+            const rows = table.getElementsByTagName('tr');
+            let visible = 0;
+            for (let i = 1; i < rows.length; i++) {
+                const match = rows[i].textContent.toLowerCase().includes(filter);
+                rows[i].style.display = match ? '' : 'none';
+                if (match) visible++;
+            }
+            const counter = document.getElementById('softCount');
+            if (counter) counter.textContent = 'Exibindo ' + visible + ' de ' + (rows.length - 1) + ' aplicativos';
+        }
+    </script>
 </body>
 </html>
+"@
+
+# ==============================================================================
+# 2. DASHBOARD CONSOLIDADO SANITIZADO (samples/Dashboard_Geral.html)
+# ==============================================================================
+$SampleMasterHtml = @"
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Geral de Inventário — Frota Windows (Amostra v3.0)</title>
+    $SharedCss
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>Dashboard Consolidado de Inventário e Conformidade</h1>
+                <p>Execução em: $SampleDate | Ativos Inventariados: 3 | Limite Uptime: 45 d | Alerta Certs: 30 d</p>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <a href="#sec-fleet" class="kpi-card kpi-ok">
+                <div class="kpi-header"><span class="kpi-title">Ativos Coletados</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">3 / 4</div>
+            </a>
+            <a href="#sec-fleet" class="kpi-card kpi-crit">
+                <div class="kpi-header"><span class="kpi-title">BitLocker Pendente</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">1 ativo(s)</div>
+            </a>
+            <a href="#sec-fleet" class="kpi-card kpi-crit">
+                <div class="kpi-header"><span class="kpi-title">Alertas Firewall/SMB/Cert</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">2 ativo(s)</div>
+            </a>
+            <a href="#sec-fleet" class="kpi-card kpi-crit">
+                <div class="kpi-header"><span class="kpi-title">Uptime Crítico (&gt;45 d)</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">1 ativo(s)</div>
+            </a>
+            <a href="#sec-failed" class="kpi-card kpi-warn">
+                <div class="kpi-header"><span class="kpi-title">Falhas WinRM / Offline</span><span class="kpi-arrow">Ver &rarr;</span></div>
+                <div class="kpi-value">1 ativo(s)</div>
+            </a>
+        </div>
+
+        <div id="sec-fleet" class="section">
+            <h2>Visão Executiva da Frota</h2>
+            <div class="search-bar">
+                <input type="text" id="fleetSearch" class="search-input" onkeyup="filterFleet()" placeholder="Filtrar por hostname, IP, SO ou status...">
+                <span id="fleetCount" class="counter-text">Exibindo 3 de 3 ativos</span>
+            </div>
+            <table class="data-table" id="fleetTable">
+                <thead>
+                    <tr>
+                        <th>Hostname</th>
+                        <th>EnderecoIP</th>
+                        <th>SistemaOp</th>
+                        <th>Antivirus</th>
+                        <th>BitLocker</th>
+                        <th>HardeningRede</th>
+                        <th>Uptime</th>
+                        <th>AdminsLocais</th>
+                        <th>Relatorio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>WKS-FIN-042</td>
+                        <td>192.0.2.42</td>
+                        <td>Microsoft Windows 11 Enterprise</td>
+                        <td><span class='badge badge-ok'>Microsoft Defender</span></td>
+                        <td><span class='badge badge-ok'>Protegido (100%)</span></td>
+                        <td><span class='badge badge-warn'>1 alerta(s)</span></td>
+                        <td><span class='badge badge-ok'>12.4 d</span></td>
+                        <td><span class='badge badge-ok'>2</span></td>
+                        <td><a href="relatorio-exemplo.html" class="btn-report">Abrir Detalhes</a></td>
+                    </tr>
+                    <tr>
+                        <td>WKS-ENG-019</td>
+                        <td>192.0.2.19</td>
+                        <td>Microsoft Windows 11 Pro</td>
+                        <td><span class='badge badge-ok'>Microsoft Defender</span></td>
+                        <td><span class='badge badge-crit'>Desprotegido</span></td>
+                        <td><span class='badge badge-ok'>Conforme (0 alertas)</span></td>
+                        <td><span class='badge badge-warn'>36.8 d</span></td>
+                        <td><span class='badge badge-warn'>3</span></td>
+                        <td><a href="relatorio-exemplo.html" class="btn-report">Abrir Detalhes</a></td>
+                    </tr>
+                    <tr>
+                        <td>SRV-APP-01</td>
+                        <td>192.0.2.105</td>
+                        <td>Microsoft Windows Server 2022 Standard</td>
+                        <td><span class='badge badge-ok'>Microsoft Defender</span></td>
+                        <td><span class='badge badge-ok'>Protegido (100%)</span></td>
+                        <td><span class='badge badge-crit'>2 alerta(s)</span></td>
+                        <td><span class='badge badge-crit'>68.2 d</span></td>
+                        <td><span class='badge badge-ok'>2</span></td>
+                        <td><a href="relatorio-exemplo.html" class="btn-report">Abrir Detalhes</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sec-failed" class="section">
+            <h2>Hosts com Falha na Coleta Remota</h2>
+            <table class="data-table">
+                <thead><tr><th>HostAlvo</th><th>Status</th><th>Detalhes</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>WKS-MKT-008</td>
+                        <td><span class='badge badge-crit'>Inacessível / Erro WinRM</span></td>
+                        <td>Verifique o arquivo erros_coleta.log para diagnóstico detalhado.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">Gerado automaticamente via Get-InfraInventory.ps1 (v3.0 — Amostra Sanitizada) | Log de Erros: erros_coleta.log</div>
+    </div>
+    <script>
+        function filterFleet() {
+            const input = document.getElementById('fleetSearch');
+            const filter = input.value.toLowerCase();
+            const table = document.getElementById('fleetTable');
+            if (!table) return;
+            const rows = table.getElementsByTagName('tr');
+            let visible = 0;
+            for (let i = 1; i < rows.length; i++) {
+                const match = rows[i].textContent.toLowerCase().includes(filter);
+                rows[i].style.display = match ? '' : 'none';
+                if (match) visible++;
+            }
+            const counter = document.getElementById('fleetCount');
+            if (counter) counter.textContent = 'Exibindo ' + visible + ' de ' + (rows.length - 1) + ' ativos';
+        }
+    </script>
+</body>
+</html>
+"@
+
+$IndPath = Join-Path -Path $SamplesOutputDir -ChildPath "relatorio-exemplo.html"
+$MstPath = Join-Path -Path $SamplesOutputDir -ChildPath "Dashboard_Geral.html"
+
+$SampleIndividualHtml | Out-File -FilePath $IndPath -Encoding UTF8
+$SampleMasterHtml     | Out-File -FilePath $MstPath -Encoding UTF8
+
+Write-Host "Amostras v3.0 geradas com sucesso:" -ForegroundColor Green
+Write-Host " - $MstPath" -ForegroundColor Cyan
+Write-Host " - $IndPath" -ForegroundColor Cyan
